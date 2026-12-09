@@ -1,70 +1,82 @@
 package com.jorgechavezrnd.sirejapp.presentation.screens
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jorgechavezrnd.sirejapp.domain.model.CaseStatus
 import com.jorgechavezrnd.sirejapp.domain.model.JudicialCase
+import com.jorgechavezrnd.sirejapp.presentation.components.AppHeader
 import com.jorgechavezrnd.sirejapp.presentation.components.CaseCard
+import com.jorgechavezrnd.sirejapp.presentation.components.OptionChipRow
 import com.jorgechavezrnd.sirejapp.presentation.state.CaseListUiState
 import com.jorgechavezrnd.sirejapp.presentation.viewmodel.CaseListViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import sirejapp.shared.generated.resources.Res
+import sirejapp.shared.generated.resources.ic_add
 import sirejapp.shared.generated.resources.ic_close
 import sirejapp.shared.generated.resources.ic_search
 
 /**
  * Stateful screen: gets the ViewModel from Koin and passes its data to [CaseListContent].
+ *
+ * @param onAddCase opens the form to create a case.
+ * @param onCaseClick opens the form to edit the case with the given id.
+ * @param snackbarHostState shows the messages sent back by the form (created, updated, deleted).
  */
 @Composable
-fun CaseListScreen(viewModel: CaseListViewModel = koinViewModel()) {
+fun CaseListScreen(
+    onAddCase: () -> Unit,
+    onCaseClick: (String) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    viewModel: CaseListViewModel = koinViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     CaseListContent(
         uiState = uiState,
         query = viewModel.query,
         selectedFilter = viewModel.statusFilter,
+        snackbarHostState = snackbarHostState,
         onQueryChange = viewModel::onQueryChange,
         onStatusFilterChange = viewModel::onStatusFilterChange,
         onClearFilters = viewModel::clearFilters,
         onRetry = viewModel::retry,
+        onAddCase = onAddCase,
+        onCaseClick = onCaseClick,
     )
 }
 
@@ -77,80 +89,66 @@ fun CaseListContent(
     uiState: CaseListUiState,
     query: String,
     selectedFilter: String,
+    snackbarHostState: SnackbarHostState,
     onQueryChange: (String) -> Unit,
     onStatusFilterChange: (String) -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
+    onAddCase: () -> Unit,
+    onCaseClick: (String) -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Header()
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                    ),
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SearchField(
-                        query = query,
-                        onQueryChange = onQueryChange,
-                        onClear = { onQueryChange("") },
-                    )
-                    StatusFilterRow(
-                        selected = selectedFilter,
-                        onSelect = onStatusFilterChange,
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    when (val state = uiState) {
-                        CaseListUiState.Loading -> LoadingContent()
-                        is CaseListUiState.Empty -> EmptyContent(state.message, onClearFilters = onClearFilters)
-                        is CaseListUiState.Error -> ErrorContent(state.errorMessage, onRetry = onRetry)
-                        is CaseListUiState.Success -> CaseList(state.cases)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Header() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    ) {
+    Scaffold(
+        topBar = {
+            AppHeader(
+                title = "SIREJ Móvil",
+                subtitle = "Consejo de la Magistratura",
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onAddCase,
+                icon = { Icon(painterResource(Res.drawable.ic_add), contentDescription = null) },
+                text = { Text("Nuevo caso") },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // The header handles the top inset; the content padding covers the rest (bottom, sides, keyboard).
+        contentWindowInsets = WindowInsets.safeDrawing,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                )
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
-            Text(
-                text = "SIREJ Móvil",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Consejo de la Magistratura",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SearchField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    onClear = { onQueryChange("") },
+                )
+                OptionChipRow(
+                    options = CaseStatus.filters,
+                    selected = selectedFilter,
+                    onSelect = onStatusFilterChange,
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when (val state = uiState) {
+                    CaseListUiState.Loading -> LoadingContent()
+                    is CaseListUiState.Empty -> EmptyContent(state.message, onClearFilters = onClearFilters)
+                    is CaseListUiState.Error -> ErrorContent(state.errorMessage, onRetry = onRetry)
+                    is CaseListUiState.Success -> CaseList(state.cases, onCaseClick = onCaseClick)
+                }
+            }
         }
     }
 }
@@ -188,35 +186,21 @@ private fun SearchField(
 }
 
 @Composable
-private fun StatusFilterRow(
-    selected: String,
-    onSelect: (String) -> Unit,
+private fun CaseList(
+    cases: List<JudicialCase>,
+    onCaseClick: (String) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        CaseStatus.filters.forEach { filter ->
-            FilterChip(
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
-                label = { Text(filter) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun CaseList(cases: List<JudicialCase>) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        // Extra bottom space so the floating button does not cover the last card.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(cases, key = { it.id }) { judicialCase ->
-            CaseCard(judicialCase = judicialCase)
+            CaseCard(
+                judicialCase = judicialCase,
+                onClick = { onCaseClick(judicialCase.id) },
+            )
         }
     }
 }

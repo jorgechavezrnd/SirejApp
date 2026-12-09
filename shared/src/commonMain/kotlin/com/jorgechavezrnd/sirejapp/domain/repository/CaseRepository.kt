@@ -12,8 +12,13 @@ interface CaseRepository {
 
     suspend fun getCaseById(id: String): JudicialCase?
 
-    /** Inserts the case, or replaces it if one with the same id already exists. */
     suspend fun insertCase(judicialCase: JudicialCase)
 
+    /** Updates the case with the same id as [judicialCase]. */
+    suspend fun updateCase(judicialCase: JudicialCase)
+
     suspend fun deleteCase(id: String)
+
+    /** True if another case (other than [excludeId]) already uses [caseNumber], ignoring case. */
+    suspend fun isCaseNumberTaken(caseNumber: String, excludeId: String? = null): Boolean
 }

@@ -25,9 +25,10 @@ VALUES
 ('CASE-105', 'EXP-2026-CHQ-023', 'Juzgado Público Civil y Comercial 4º de Sucre', 'Civil', 'Resuelto',
  'Acción de usucapión decenal sobre predio urbano; sentencia ejecutoriada.', '25/11/2026');
 
+-- rowid is the implicit SQLite row number: ordering by it keeps insertion order.
 selectAll:
 SELECT * FROM JudicialCaseEntity
-ORDER BY id;
+ORDER BY rowid;
 
 selectById:
 SELECT * FROM JudicialCaseEntity
@@ -44,12 +45,28 @@ WHERE (
     OR matter LIKE '%' || :query || '%'
 )
 AND (:status IS NULL OR status = :status)
-ORDER BY id;
+ORDER BY rowid;
 
--- Inserts a case; if one with the same id already exists, it is replaced.
 insertCase:
-INSERT OR REPLACE INTO JudicialCaseEntity (id, caseNumber, court, matter, status, summary, lastUpdate)
+INSERT INTO JudicialCaseEntity (id, caseNumber, court, matter, status, summary, lastUpdate)
 VALUES (?, ?, ?, ?, ?, ?, ?);
+
+updateCase:
+UPDATE JudicialCaseEntity
+SET caseNumber = :caseNumber,
+    court = :court,
+    matter = :matter,
+    status = :status,
+    summary = :summary,
+    lastUpdate = :lastUpdate
+WHERE id = :id;
+
+-- Counts the cases that use a case number (ignoring case), optionally excluding one id.
+-- Used to keep case numbers unique when creating or editing a case.
+countByCaseNumber:
+SELECT COUNT(*) FROM JudicialCaseEntity
+WHERE upper(caseNumber) = upper(:caseNumber)
+AND (:excludeId IS NULL OR id != :excludeId);
 
 deleteCase:
 DELETE FROM JudicialCaseEntity

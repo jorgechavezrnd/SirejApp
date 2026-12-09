@@ -42,17 +42,21 @@ class InMemoryCaseRepository(
 
     override suspend fun insertCase(judicialCase: JudicialCase) {
         cases.update { list ->
-            if (list.any { it.id == judicialCase.id }) {
-                list.map { if (it.id == judicialCase.id) judicialCase else it }
-            } else {
-                list + judicialCase
-            }
+            require(list.none { it.id == judicialCase.id }) { "A case with id ${judicialCase.id} already exists" }
+            list + judicialCase
         }
+    }
+
+    override suspend fun updateCase(judicialCase: JudicialCase) {
+        cases.update { list -> list.map { if (it.id == judicialCase.id) judicialCase else it } }
     }
 
     override suspend fun deleteCase(id: String) {
         cases.update { list -> list.filterNot { it.id == id } }
     }
+
+    override suspend fun isCaseNumberTaken(caseNumber: String, excludeId: String?): Boolean =
+        cases.value.any { it.caseNumber.equals(caseNumber.trim(), ignoreCase = true) && it.id != excludeId }
 
     companion object {
         val sampleCases: List<JudicialCase> = listOf(

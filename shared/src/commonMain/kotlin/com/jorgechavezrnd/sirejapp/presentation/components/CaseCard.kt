@@ -49,9 +49,11 @@ private fun statusColors(status: String): StatusColors = when (status) {
 @Composable
 fun CaseCard(
     judicialCase: JudicialCase,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -103,7 +105,7 @@ fun CaseCard(
             )
 
             Text(
-                text = "Última actuación: ${judicialCase.lastUpdate}",
+                text = "Última actualización: ${judicialCase.lastUpdate}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

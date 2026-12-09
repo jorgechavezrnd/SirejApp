@@ -50,7 +50,7 @@ class CaseListViewModel(
                         if (cases.isEmpty()) CaseListUiState.Empty() else CaseListUiState.Success(cases)
                     }
                     .catch { error ->
-                        emit(CaseListUiState.Error(error.message ?: "Error desconocido al cargar las causas"))
+                        emit(CaseListUiState.Error(error.message ?: "Error desconocido al cargar los casos"))
                     }
             }
             .stateIn(

@@ -51,11 +51,31 @@ class SqlDelightCaseRepository(database: SirejDatabase) : CaseRepository {
         }
     }
 
+    override suspend fun updateCase(judicialCase: JudicialCase) {
+        withContext(Dispatchers.IO) {
+            queries.updateCase(
+                caseNumber = judicialCase.caseNumber,
+                court = judicialCase.court,
+                matter = judicialCase.matter,
+                status = judicialCase.status,
+                summary = judicialCase.summary,
+                lastUpdate = judicialCase.lastUpdate,
+                id = judicialCase.id,
+            )
+        }
+    }
+
     override suspend fun deleteCase(id: String) {
         withContext(Dispatchers.IO) {
             queries.deleteCase(id)
         }
     }
+
+    override suspend fun isCaseNumberTaken(caseNumber: String, excludeId: String?): Boolean =
+        withContext(Dispatchers.IO) {
+            queries.countByCaseNumber(caseNumber = caseNumber.trim(), excludeId = excludeId)
+                .executeAsOne() > 0
+        }
 }
 
 /** Maps a database row to the domain model. */
