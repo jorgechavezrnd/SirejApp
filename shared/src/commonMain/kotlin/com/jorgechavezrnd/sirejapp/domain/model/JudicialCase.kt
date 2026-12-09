@@ -1,7 +1,7 @@
 package com.jorgechavezrnd.sirejapp.domain.model
 
 /**
- * Causa judicial registrada en SIREJ.
+ * Judicial case registered in SIREJ.
  */
 data class JudicialCase(
     val id: String,
@@ -14,7 +14,7 @@ data class JudicialCase(
 )
 
 /**
- * Valores de estado procesal reconocidos por el sistema.
+ * Procedural status values recognized by the system.
  */
 object CaseStatus {
     const val ALL = "Todos"

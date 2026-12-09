@@ -32,62 +32,56 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jorgechavezrnd.sirejapp.domain.model.CaseStatus
 import com.jorgechavezrnd.sirejapp.domain.model.JudicialCase
-import com.jorgechavezrnd.sirejapp.domain.repository.CaseRepository
 import com.jorgechavezrnd.sirejapp.presentation.components.CaseCard
 import com.jorgechavezrnd.sirejapp.presentation.state.CaseListUiState
-import kotlinx.coroutines.delay
+import com.jorgechavezrnd.sirejapp.presentation.viewmodel.CaseListViewModel
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.viewmodel.koinViewModel
 import sirejapp.shared.generated.resources.Res
 import sirejapp.shared.generated.resources.ic_close
 import sirejapp.shared.generated.resources.ic_search
 
-private const val INITIAL_LOAD_DELAY_MS = 600L
-
+/**
+ * Stateful screen: gets the ViewModel from Koin and passes its data to [CaseListContent].
+ */
 @Composable
-fun CaseListScreen(repository: CaseRepository) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var selectedFilter by rememberSaveable { mutableStateOf(CaseStatus.ALL) }
-    var isLoading by remember { mutableStateOf(true) }
+fun CaseListScreen(viewModel: CaseListViewModel = koinViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Simula la carga inicial de la fuente de datos.
-    LaunchedEffect(repository) {
-        delay(INITIAL_LOAD_DELAY_MS)
-        isLoading = false
-    }
+    CaseListContent(
+        uiState = uiState,
+        query = viewModel.query,
+        selectedFilter = viewModel.statusFilter,
+        onQueryChange = viewModel::onQueryChange,
+        onStatusFilterChange = viewModel::onStatusFilterChange,
+        onClearFilters = viewModel::clearFilters,
+        onRetry = viewModel::retry,
+    )
+}
 
-    val uiState: CaseListUiState = remember(repository, query, selectedFilter, isLoading) {
-        if (isLoading) {
-            CaseListUiState.Loading
-        } else {
-            runCatching { repository.searchCases(query, selectedFilter) }.fold(
-                onSuccess = { cases ->
-                    if (cases.isEmpty()) CaseListUiState.Empty() else CaseListUiState.Success(cases)
-                },
-                onFailure = { error ->
-                    CaseListUiState.Error(error.message ?: "Error desconocido al cargar las causas")
-                },
-            )
-        }
-    }
-
-    val clearFilters = {
-        query = ""
-        selectedFilter = CaseStatus.ALL
-    }
-
+/**
+ * Stateless UI: it only draws what it receives and reports events.
+ * It can be used in previews by passing sample data.
+ */
+@Composable
+fun CaseListContent(
+    uiState: CaseListUiState,
+    query: String,
+    selectedFilter: String,
+    onQueryChange: (String) -> Unit,
+    onStatusFilterChange: (String) -> Unit,
+    onClearFilters: () -> Unit,
+    onRetry: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -108,12 +102,12 @@ fun CaseListScreen(repository: CaseRepository) {
                 ) {
                     SearchField(
                         query = query,
-                        onQueryChange = { query = it },
-                        onClear = { query = "" },
+                        onQueryChange = onQueryChange,
+                        onClear = { onQueryChange("") },
                     )
                     StatusFilterRow(
                         selected = selectedFilter,
-                        onSelect = { selectedFilter = it },
+                        onSelect = onStatusFilterChange,
                     )
                 }
 
@@ -124,8 +118,8 @@ fun CaseListScreen(repository: CaseRepository) {
                 ) {
                     when (val state = uiState) {
                         CaseListUiState.Loading -> LoadingContent()
-                        is CaseListUiState.Empty -> EmptyContent(state.message, onClearFilters = clearFilters)
-                        is CaseListUiState.Error -> ErrorContent(state.errorMessage, onRetry = clearFilters)
+                        is CaseListUiState.Empty -> EmptyContent(state.message, onClearFilters = onClearFilters)
+                        is CaseListUiState.Error -> ErrorContent(state.errorMessage, onRetry = onRetry)
                         is CaseListUiState.Success -> CaseList(state.cases)
                     }
                 }

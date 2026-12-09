@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -44,6 +45,12 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+
+            // Koin (androidContext() for the platform module)
+            implementation(libs.koin.android)
+
+            // SQLDelight: native Android driver
+            implementation(libs.sqldelight.android.driver)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -54,12 +61,37 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+
+            // Koin
+            implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+
+            // SQLDelight: queries as Flow
+            implementation(libs.sqldelight.coroutines.extensions)
+        }
+        iosMain.dependencies {
+            // SQLDelight: native iOS driver
+            implementation(libs.sqldelight.native.driver)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        getByName("androidHostTest").dependencies {
+            // SQLDelight: in-memory SQLite database for tests
+            implementation(libs.sqldelight.sqlite.driver)
+        }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
+        }
+    }
+}
+
+sqldelight {
+    databases {
+        create("SirejDatabase") {
+            packageName.set("com.jorgechavezrnd.sirejapp.database")
         }
     }
 }

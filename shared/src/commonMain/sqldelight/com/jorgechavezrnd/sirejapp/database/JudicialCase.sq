@@ -1,0 +1,56 @@
+-- Judicial cases table.
+-- From this file SQLDelight generates the JudicialCaseEntity class
+-- and the JudicialCaseQueries class with one function per named query.
+CREATE TABLE JudicialCaseEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    caseNumber TEXT NOT NULL,
+    court TEXT NOT NULL,
+    matter TEXT NOT NULL,
+    status TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    lastUpdate TEXT NOT NULL
+);
+
+-- Sample data: inserted only once, when the database is created.
+INSERT INTO JudicialCaseEntity (id, caseNumber, court, matter, status, summary, lastUpdate)
+VALUES
+('CASE-101', 'EXP-2026-LPZ-012', 'Juzgado Público Civil y Comercial 1º de La Paz', 'Civil', 'En Trámite',
+ 'Demanda de cumplimiento de contrato de compraventa de inmueble en la zona de Sopocachi.', '04/12/2026'),
+('CASE-102', 'EXP-2026-SCZ-104', 'Tribunal de Sentencia Penal 2º de Santa Cruz', 'Penal', 'En Apelación',
+ 'Proceso penal por estafa agravada; sentencia condenatoria recurrida en apelación restringida.', '02/12/2026'),
+('CASE-103', 'EXP-2026-CBB-088', 'Juzgado Público de Familia 3º de Cochabamba', 'Familiar', 'Resuelto',
+ 'Asistencia familiar y régimen de visitas; resolución homologando acuerdo de partes.', '28/11/2026'),
+('CASE-104', 'EXP-2026-ORU-045', 'Juzgado de Trabajo y Seguridad Social 1º de Oruro', 'Laboral', 'En Trámite',
+ 'Demanda de pago de beneficios sociales e indemnización por despido injustificado.', '01/12/2026'),
+('CASE-105', 'EXP-2026-CHQ-023', 'Juzgado Público Civil y Comercial 4º de Sucre', 'Civil', 'Resuelto',
+ 'Acción de usucapión decenal sobre predio urbano; sentencia ejecutoriada.', '25/11/2026');
+
+selectAll:
+SELECT * FROM JudicialCaseEntity
+ORDER BY id;
+
+selectById:
+SELECT * FROM JudicialCaseEntity
+WHERE id = ?;
+
+-- Searches the text in case number, court or matter.
+-- If :status is NULL, no status filter is applied.
+-- Note: SQLite LIKE is case-insensitive only for ASCII letters (not accented ones).
+searchCases:
+SELECT * FROM JudicialCaseEntity
+WHERE (
+    caseNumber LIKE '%' || :query || '%'
+    OR court LIKE '%' || :query || '%'
+    OR matter LIKE '%' || :query || '%'
+)
+AND (:status IS NULL OR status = :status)
+ORDER BY id;
+
+-- Inserts a case; if one with the same id already exists, it is replaced.
+insertCase:
+INSERT OR REPLACE INTO JudicialCaseEntity (id, caseNumber, court, matter, status, summary, lastUpdate)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteCase:
+DELETE FROM JudicialCaseEntity
+WHERE id = ?;
