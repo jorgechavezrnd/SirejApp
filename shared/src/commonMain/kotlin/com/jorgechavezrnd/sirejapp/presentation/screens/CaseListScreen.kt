@@ -41,8 +41,11 @@ import com.jorgechavezrnd.sirejapp.domain.model.JudicialCase
 import com.jorgechavezrnd.sirejapp.presentation.components.AppHeader
 import com.jorgechavezrnd.sirejapp.presentation.components.CaseCard
 import com.jorgechavezrnd.sirejapp.presentation.components.OptionChipRow
+import com.jorgechavezrnd.sirejapp.presentation.components.WeatherCard
 import com.jorgechavezrnd.sirejapp.presentation.state.CaseListUiState
+import com.jorgechavezrnd.sirejapp.presentation.state.WeatherUiState
 import com.jorgechavezrnd.sirejapp.presentation.viewmodel.CaseListViewModel
+import com.jorgechavezrnd.sirejapp.presentation.viewmodel.WeatherViewModel
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import sirejapp.shared.generated.resources.Res
@@ -63,11 +66,14 @@ fun CaseListScreen(
     onCaseClick: (String) -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: CaseListViewModel = koinViewModel(),
+    weatherViewModel: WeatherViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val weatherState by weatherViewModel.uiState.collectAsStateWithLifecycle()
 
     CaseListContent(
         uiState = uiState,
+        weatherState = weatherState,
         query = viewModel.query,
         selectedFilter = viewModel.statusFilter,
         snackbarHostState = snackbarHostState,
@@ -75,6 +81,7 @@ fun CaseListScreen(
         onStatusFilterChange = viewModel::onStatusFilterChange,
         onClearFilters = viewModel::clearFilters,
         onRetry = viewModel::retry,
+        onRetryWeather = weatherViewModel::loadWeather,
         onAddCase = onAddCase,
         onCaseClick = onCaseClick,
     )
@@ -87,6 +94,7 @@ fun CaseListScreen(
 @Composable
 fun CaseListContent(
     uiState: CaseListUiState,
+    weatherState: WeatherUiState,
     query: String,
     selectedFilter: String,
     snackbarHostState: SnackbarHostState,
@@ -94,6 +102,7 @@ fun CaseListContent(
     onStatusFilterChange: (String) -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
+    onRetryWeather: () -> Unit,
     onAddCase: () -> Unit,
     onCaseClick: (String) -> Unit,
 ) {
@@ -125,6 +134,7 @@ fun CaseListContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                WeatherCard(state = weatherState, onRetry = onRetryWeather)
                 SearchField(
                     query = query,
                     onQueryChange = onQueryChange,

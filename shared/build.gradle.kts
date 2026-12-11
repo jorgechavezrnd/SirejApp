@@ -56,6 +56,9 @@ kotlin {
 
             // SQLDelight: native Android driver
             implementation(libs.sqldelight.android.driver)
+
+            // Ktor: OkHttp engine for Android
+            implementation(libs.ktor.client.okhttp)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -83,16 +86,28 @@ kotlin {
 
             // SQLDelight: queries as Flow
             implementation(libs.sqldelight.coroutines.extensions)
+
+            // Ktor Client + kotlinx.serialization JSON (weather API)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.kotlinx.serialization.json)
         }
         iosMain.dependencies {
             // SQLDelight: native iOS driver
             implementation(libs.sqldelight.native.driver)
+
+            // Ktor: Darwin (NSURLSession) engine for iOS
+            implementation(libs.ktor.client.darwin)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
 
             // Coroutines test utilities (Dispatchers.setMain, runTest)
             implementation(libs.kotlinx.coroutines.test)
+
+            // Ktor MockEngine: fake HTTP responses for the weather API tests
+            implementation(libs.ktor.client.mock)
         }
         getByName("androidHostTest").dependencies {
             // SQLDelight: in-memory SQLite database for tests

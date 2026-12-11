@@ -11,6 +11,6 @@ import org.koin.dsl.includes
 fun initKoin(configuration: KoinAppDeclaration? = null) {
     startKoin {
         includes(configuration)
-        modules(platformModule, databaseModule, repositoryModule, appModule)
+        modules(platformModule, databaseModule, networkModule, repositoryModule, appModule)
     }
 }
